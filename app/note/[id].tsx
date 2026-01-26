@@ -1,7 +1,7 @@
 import React, { useEffect, useCallback, useRef } from "react";
 import { StyleSheet, View, Alert, StatusBar } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useStore, Tool, invertPathColors } from "../../store/useStore";
+import { useStore, Tool, EraserMode, invertPathColors } from "../../store/useStore";
 import {
   loadNote,
   saveNote,
@@ -28,6 +28,7 @@ export default function NoteScreen() {
   const setMenuOpen = useStore((s) => s.setMenuOpen);
   const setMenuPosition = useStore((s) => s.setMenuPosition);
   const setCurrentTool = useStore((s) => s.setCurrentTool);
+  const setEraserMode = useStore((s) => s.setEraserMode);
   const companionMode = useStore((s) => s.companionMode);
   const toggleCompanionMode = useStore((s) => s.toggleCompanionMode);
   const setGhostPaths = useStore((s) => s.setGhostPaths);
@@ -120,6 +121,13 @@ export default function NoteScreen() {
   // Handle tool selection
   const handleSelectTool = useCallback((tool: Tool) => {
     setCurrentTool(tool);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, []);
+
+  // Handle eraser mode selection
+  const handleSelectEraserMode = useCallback((mode: EraserMode) => {
+    setCurrentTool("eraser");
+    setEraserMode(mode);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, []);
 
@@ -220,6 +228,7 @@ export default function NoteScreen() {
         <OrbitsMenu
           onClose={handleMenuClose}
           onSelectTool={handleSelectTool}
+          onSelectEraserMode={handleSelectEraserMode}
           onAction={handleAction}
         />
       )}

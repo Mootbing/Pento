@@ -9,13 +9,17 @@ export interface PathPoint {
   pressure?: number;
 }
 
+export type ShapeType = "line" | "rectangle" | "circle";
+export type EraserMode = "point" | "stroke";
+
 export interface DrawingPath {
   id: string;
   points: PathPoint[];
   color: "black" | "white";
-  tool: "pen" | "pencil" | "eraser";
+  tool: "pen" | "pencil" | "eraser" | "shape";
   strokeWidth: number;
   timestamp: number;
+  shapeType?: ShapeType;
 }
 
 export interface OrbitNote {
@@ -27,13 +31,21 @@ export interface OrbitNote {
   theme: "light" | "dark";
 }
 
-export type Tool = "pen" | "pencil" | "eraser";
+export type Tool = "pen" | "pencil" | "eraser" | "shape";
 export type Theme = "light" | "dark";
 
 interface OrbitsState {
   // Current tool state
   currentTool: Tool;
   setCurrentTool: (tool: Tool) => void;
+
+  // Shape tool settings
+  currentShapeType: ShapeType;
+  setCurrentShapeType: (shape: ShapeType) => void;
+
+  // Eraser settings
+  eraserMode: EraserMode;
+  setEraserMode: (mode: EraserMode) => void;
 
   // Theme
   theme: Theme;
@@ -47,6 +59,8 @@ interface OrbitsState {
   // Paths for current drawing session (in-memory for performance)
   currentPaths: DrawingPath[];
   addPath: (path: DrawingPath) => void;
+  removePath: (pathId: string) => void;
+  removePathsById: (pathIds: string[]) => void;
   clearCurrentPaths: () => void;
   setCurrentPaths: (paths: DrawingPath[]) => void;
   undoLastPath: () => void;
@@ -76,6 +90,14 @@ export const useStore = create<OrbitsState>()(
       currentTool: "pen",
       setCurrentTool: (tool) => set({ currentTool: tool }),
 
+      // Shape settings
+      currentShapeType: "line",
+      setCurrentShapeType: (shape) => set({ currentShapeType: shape }),
+
+      // Eraser settings
+      eraserMode: "point",
+      setEraserMode: (mode) => set({ eraserMode: mode }),
+
       // Theme
       theme: "light",
       toggleTheme: () =>
@@ -93,6 +115,14 @@ export const useStore = create<OrbitsState>()(
       addPath: (path) =>
         set((state) => ({
           currentPaths: [...state.currentPaths, path],
+        })),
+      removePath: (pathId) =>
+        set((state) => ({
+          currentPaths: state.currentPaths.filter((p) => p.id !== pathId),
+        })),
+      removePathsById: (pathIds) =>
+        set((state) => ({
+          currentPaths: state.currentPaths.filter((p) => !pathIds.includes(p.id)),
         })),
       clearCurrentPaths: () => set({ currentPaths: [] }),
       setCurrentPaths: (paths) => set({ currentPaths: paths }),
@@ -129,6 +159,8 @@ export const useStore = create<OrbitsState>()(
       // Only persist these fields
       partialize: (state) => ({
         currentTool: state.currentTool,
+        currentShapeType: state.currentShapeType,
+        eraserMode: state.eraserMode,
         theme: state.theme,
         lastOpenedNoteId: state.lastOpenedNoteId,
         companionMode: state.companionMode,
@@ -152,7 +184,7 @@ export const getInkColor = (theme: Theme, tool: Tool): "black" | "white" => {
     // Eraser draws in background color
     return theme === "light" ? "white" : "black";
   }
-  // Pen/pencil draw in foreground color
+  // Pen/pencil/shape draw in foreground color
   return theme === "light" ? "black" : "white";
 };
 
